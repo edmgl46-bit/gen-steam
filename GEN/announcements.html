@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Duyuru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:780px;">
+    <div class="head">
+      <div>
+        <h1>Duyuru</h1>
+        <p>Guncel sistem duyurulari.</p>
+      </div>
+    </div>
+    <div class="stack" id="annList"></div>
+  </main>
+
+  <script src="gen.js">    }
+  </script>
+  <script>
+    mountHeader("announcements");
+    if (guardClosedPage("announcements")) {
+    const listEl = document.getElementById("annList");
+
+    if (!Array.isArray(state.announcements) || state.announcements.length === 0) {
+      listEl.innerHTML = `<div class="empty">Duyuru yok.</div>`;
+    } else {
+      listEl.innerHTML = state.announcements.map((a) => `
+        <div class="card stack">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>${esc(a.title)}</strong>
+            ${a.critical ? `<span class="chip-red">KRITIK</span>` : `<span class="chip">${esc(a.author || "Kurucu")}</span>`}
+          </div>
+          <div>${esc(a.body)}</div>
+        </div>
+      `).join("");
+    }
+      }
+  </script>
+</body>
+</html>

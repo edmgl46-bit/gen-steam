@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Kullanici Profili</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:780px;">
+    <div class="head">
+      <div><h1>Kullanici Profili</h1></div>
+      <a class="btn btn-sec" href="allprofil.html">AllProfil'e Don</a>
+    </div>
+    <div id="userProfileBox"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("allprofil");
+    if (enforcePageAccess("profil", {})) {
+      const params = new URLSearchParams(window.location.search);
+      const targetName = (params.get("u") || "").trim().toLowerCase();
+      const users = Array.isArray(state.users) ? state.users : [];
+      const target = users.find((x) => String(x.username || "").toLowerCase() === targetName) || users[0];
+      const box = document.getElementById("userProfileBox");
+
+      if (!target) {
+        box.innerHTML = `<div class="empty">Profil bulunamadi.</div>`;
+      } else {
+        if (typeof ensureMilestoneTags === "function") ensureMilestoneTags(target);
+        box.innerHTML = `
+          <div class="dc-mock-card ${esc(target.frameStyle || "")}">
+            <div class="dc-mock-banner anim-banner" style="${target.bannerData ? `background-image:url('${target.bannerData}');` : `background:${esc(target.nitroStyle || "linear-gradient(120deg, #5865f2, #e11d2e)")};`}"></div>
+            <div class="dc-mock-body">
+              <div class="dc-mock-top">
+                <div class="dc-mock-avatar">
+                  ${target.avatarData ? `<img src="${target.avatarData}" alt="avatar" />` : esc(target.username.slice(0, 2).toUpperCase())}
+                </div>
+                <div class="dc-bubble">${esc(target.statusText || "Çevrim Dışı")}</div>
+              </div>
+
+              <div style="margin-top:10px;">
+                <strong style="font-size:1.25rem;" class="${esc(target.nameStyle || "name-fx-none")}">${esc(target.username)}</strong>
+                <span class="chip-red" style="margin-left:6px;">${esc(target.role || "UYE")}</span>
+                ${target.hasNitro ? `<span class="chip-red" style="background:var(--accent);margin-left:4px;">NİTRO</span>` : ""}
+              </div>
+
+              <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">
+                ${target.plateText ? `Plaka: <strong>${esc(target.plateText)}</strong> • ` : ""}Taglar: ${(target.tags || []).join(", ") || "-"}
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-blue" id="sendFriendReqBtn">Arkadaslik Istegi Gonder</button>
+                <a class="btn btn-sec" href="social.html">Sohbet</a>
+              </div>
+
+              <div class="dc-inner-box">
+                <div style="font-size:0.72rem;color:var(--muted);font-weight:700;">BİYOGRAFİ</div>
+                <div style="margin-top:3px;">${esc(target.bio || "-")}</div>
+
+                <div style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-top:10px;">ŞU TARİHTEN BERİ ÜYE</div>
+                <div style="margin-top:2px;">${esc(target.joinedAt || "-")}</div>
+
+                <div style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-top:10px;">FAVORİ OYUN</div>
+                <div style="margin-top:2px;">${esc(target.favGame || "-")}</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("sendFriendReqBtn")?.addEventListener("click", () => {
+          const me = getUser();
+          if (!me) {
+            toast("Istek gondermek icin once giris yap.");
+            window.location.href = "login.html";
+            return;
+          }
+          if (me.username.toLowerCase() === target.username.toLowerCase()) {
+            toast("Kendine istek gonderemezsin.");
+            return;
+          }
+          state.friendRequests.unshift({
+            id: "fr_" + Date.now(),
+            from: me.username,
+            to: target.username,
+            status: "pending"
+          });
+          saveState();
+          toast(`${target.username} kullanicisina istek gonderildi.`);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Giris Yap</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:460px;">
+    <div class="head">
+      <div>
+        <h1>Giris Yap</h1>
+        <p>Ucretli alim ve hesap islemleri icin giris yapabilir veya kayit olabilirsin.</p>
+      </div>
+    </div>
+
+    <form class="card stack" id="loginForm" style="margin-bottom:16px;">
+      <label><span>Kullanici Adi</span><input type="text" id="lUser" required placeholder="kullanici_adi" /></label>
+      <label><span>Sifre</span><input type="password" id="lPass" required placeholder="sifre" /></label>
+      <button type="submit" class="btn btn-blue btn-full">Giris Yap</button>
+      <a class="btn btn-sec btn-full" href="register.html">Hesabin Yoksa Kayit Ol</a>
+    </form>
+
+    <form class="card stack" id="forgotForm">
+      <strong>Sifremi Unuttum (E-posta / Gmail Gonderimi)</strong>
+      <input type="email" id="fEmail" required placeholder="hesap@gmail.com" />
+      <button type="submit" class="btn btn-sec btn-full">Sifirlama Kodu / Mail Gonder</button>
+      <div id="resetInfo" style="font-size:0.82rem;color:var(--muted);"></div>
+    </form>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("login");
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const uname = document.getElementById("lUser").value.trim().toLowerCase();
+      const pass = document.getElementById("lPass").value.trim();
+      let found = state.users.find((x) => String(x.username || "").toLowerCase() === uname);
+      if (!found && uname === "genai") {
+        found = DEFAULT_GENAI_USER;
+        state.users.unshift(found);
+      }
+      const validPass = found && (String(found.password || "") === pass || (uname === "genai" && pass === "gen123"));
+      if (!found || !validPass) {
+        toast("Kullanici adi veya sifre hatali.");
+        return;
+      }
+      found.statusText = "Çevrimiçi";
+      state.activeUser = found.username;
+      saveState();
+      toast(`${found.username} olarak giris yapildi.`);
+      animatedGo("store.html");
+    });
+
+    document.getElementById("forgotForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mail = document.getElementById("fEmail").value.trim();
+      const code = "GEN-" + Math.floor(100000 + Math.random() * 900000);
+      state.resetRequests.unshift({ email: mail, code, at: new Date().toLocaleString("tr-TR") });
+      saveState();
+      const mailto = `mailto:${encodeURIComponent(mail)}?subject=${encodeURIComponent("GEN Sifre Sifirlama")}&body=${encodeURIComponent("Kodun: " + code)}`;
+      document.getElementById("resetInfo").innerHTML =
+        `Kod: <strong>${esc(code)}</strong> • <a href="${mailto}" style="color:var(--accent);font-weight:700;">Gmail / Mail Ac</a>`;
+      toast("Sifirlama kodu olusturuldu.");
+    });
+  </script>
+</body>
+</html>

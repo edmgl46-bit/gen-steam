@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Kimlik Dogrulama</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:540px;">
+    <div class="page-head"><div><h1>Kimlik Dogrulama</h1><p>Hesap kimlik onayini tamamla.</p></div></div>
+    <form class="card form-stack" id="kForm">
+      <label><span>Ad Soyad</span><input type="text" id="kName" required /></label>
+      <label><span>Kimlik / Belge No</span><input type="text" id="kNo" required minlength="4" /></label>
+      <button type="submit" class="btn btn-red btn-full">Kimligi Dogrula</button>
+    </form>
+  </main>
+  <script src="shared.js"></script>
+  <script>
+    mountShell("verify");
+    document.getElementById("kForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = currentUser();
+      if (!u) { toast("Once giris yap."); return; }
+      u.kycVerified = true;
+      saveDB();
+      toast("Kimlik dogrulandi!");
+    });
+  </script>
+</body>
+</html>

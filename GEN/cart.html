@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Sepet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:760px;">
+    <div class="head">
+      <div><h1>GEN Sepet</h1><p>Sepetindeki urunleri gor ve odeme ekranina gec.</p></div>
+      <a class="btn btn-blue" href="checkout.html">Odemeye Gec</a>
+    </div>
+    <div class="card stack" id="cartBox"></div>
+  </main>
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("cart");
+    function renderCart() {
+      const u = getUser();
+      const box = document.getElementById("cartBox");
+      if (!u) {
+        box.innerHTML = `<div class="empty">Sepeti kullanmak icin once <a href="login.html" style="color:var(--accent);font-weight:700;">giris yap</a>.</div>`;
+        return;
+      }
+      if (!state.cart.length) {
+        box.innerHTML = `<div class="empty">Sepet su an bos.</div>`;
+        return;
+      }
+      const total = state.cart.reduce((acc, x) => acc + Number(x.price || 0), 0);
+      box.innerHTML = state.cart.map((item, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span><strong>${esc(item.title)}</strong> — ${esc(item.price)} TL</span>
+          <button type="button" class="btn btn-sec" data-del="${idx}">Kaldir</button>
+        </div>
+      `).join("") + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <strong>Toplam: ${total} TL</strong>
+        <a class="btn btn-blue" href="checkout.html">Odemeyi Tamamla</a>
+      </div>`;
+
+      box.querySelectorAll("[data-del]").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.cart.splice(Number(b.dataset.del), 1);
+          saveState();
+          renderCart();
+        });
+      });
+    }
+    renderCart();
+  </script>
+</body>
+</html>

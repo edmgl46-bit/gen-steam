@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Gelismis Admin Paneli</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div>
+        <h1>GEN Admin Komuta Merkezi</h1>
+        <p>Tum siteleri ac/kapa, uygulama ekle, ticket kapat/ac, bos ticket mute ve tag olustur.</p>
+      </div>
+    </div>
+    <div id="adminRoot"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("admin");
+    const u = getUser();
+    const root = document.getElementById("adminRoot");
+
+    if (!isAdminUser(u)) {
+      root.innerHTML = `<div class="empty">Bu panel yalnizca kurucu/admin yetkili hesaplar icindir.</div>`;
+    } else {
+      state.customTags = Array.isArray(state.customTags) && state.customTags.length ? state.customTags : ["Kurucu", "GEN", "NİTRO", "VIP", "Mod"];
+      state.apps = Array.isArray(state.apps) ? state.apps : [];
+      state.closedPages = state.closedPages && typeof state.closedPages === "object" ? state.closedPages : {};
+      state.mutedUsers = Array.isArray(state.mutedUsers) ? state.mutedUsers : [];
+      saveState();
+
+      const pageControls = [
+        { key: "store", label: "GEN / MAGAZA" },
+        { key: "allgame", label: "ALLGAME" },
+        { key: "apps", label: "UYGULAMALAR" },
+        { key: "allsohbet", label: "ALLSOHBET" },
+        { key: "community", label: "TOPLULUK" },
+        { key: "about", label: "HAKKINDA" },
+        { key: "support", label: "DESTEK" },
+        { key: "nitro", label: "NİTRO" },
+        { key: "social", label: "ARKADAS & SOHBET" },
+        { key: "profiles", label: "PROFIL" },
+        { key: "allprofil", label: "ALLPROFIL" },
+        { key: "profil", label: "UYE PROFIL (/profil)" },
+        { key: "cart", label: "SEPET" },
+        { key: "checkout", label: "ODEME" },
+        { key: "announcements", label: "DUYURU" }
+      ];
+
+      root.innerHTML = `
+        <div class="admin-tabs">
+          <button type="button" class="btn btn-blue" data-tab="usersTab">Kullanici &amp; Tag</button>
+          <button type="button" class="btn btn-sec" data-tab="appsTab">Uygulama Ekle (${state.apps.length})</button>
+          <button type="button" class="btn btn-sec" data-tab="sitesTab">Tum Siteleri Ac / Kapa</button>
+          <button type="button" class="btn btn-sec" data-tab="ticketsTab">Ticket &amp; Mute (${state.tickets.length})</button>
+          <button type="button" class="btn btn-sec" data-tab="annTab">Duyuru &amp; Kritik</button>
+        </div>
+
+        <div id="usersTab" class="grid-2">
+          <form class="card stack" id="grantForm">
+            <strong>NİTRO, Bakiye ve Yukleme Hakki Ver</strong>
+            <select id="gUser">${state.users.map((x) => `<option value="${esc(x.username)}">${esc(x.username)}</option>`).join("")}</select>
+            <input type="number" id="gBal" value="500" placeholder="Eklenecek TL" />
+            <input type="number" id="gUploads" value="3" min="0" placeholder="Yukleme hakki" />
+            <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;">
+              <input type="checkbox" id="gNitro" checked style="width:auto;" />
+              <span>NİTRO Aktif Et</span>
+            </label>
+            <button type="submit" class="btn btn-blue">Guncelle</button>
+          </form>
+
+          <div class="card stack">
+            <form class="stack" id="createTagForm">
+              <strong>Yeni Tag Olustur</strong>
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="newTagInput" required placeholder="Yeni tag adi" style="flex:1;" />
+                <button type="submit" class="btn btn-blue">Tag Olustur</button>
+              </div>
+            </form>
+
+            <form class="stack" id="roleTagForm" style="margin-top:6px;">
+              <strong>Kullaniciya Rol ve Tag Ata</strong>
+              <select id="rtUser">${state.users.map((x) => `<option value="${esc(x.username)}">${esc(x.username)}</option>`).join("")}</select>
+              <select id="rtRole">
+                <option value="KURUCU">KURUCU</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="UYE">UYE</option>
+              </select>
+              <select id="rtTagSelect">
+                ${state.customTags.map((tg) => `<option value="${esc(tg)}">${esc(tg)}</option>`).join("")}
+              </select>
+              <button type="submit" class="btn btn-red">Rol ve Tagi Ata</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="appsTab" class="card stack" style="display:none;">
+          <strong>Dosya Ekleyerek Uygulama Ekle (genai Uygulamasi Kilitli)</strong>
+          <form class="stack" id="addAppForm">
+            <div class="row-2">
+              <input type="text" id="appTitle" required placeholder="Uygulama adi" />
+              <select id="appPublisher">
+                <option value="genai">genai (Yukleme kilitli)</option>
+                <option value="GEN Admin">GEN Admin</option>
+              </select>
+            </div>
+            <input type="file" id="appFile" accept=".exe,.zip,.rar,.7z,.msi,.apk,application/octet-stream,application/zip" required />
+            <input type="text" id="appDesc" required placeholder="Kisa aciklama" />
+            <button type="submit" class="btn btn-blue">Uygulamayi Kaydet</button>
+          </form>
+          <div id="adminAppList" class="stack" style="margin-top:10px;"></div>
+        </div>
+
+        <div id="sitesTab" class="card stack" style="display:none;">
+          <strong>Tum Siteleri Ac / Kapat</strong>
+          <div class="grid-3" id="siteToggleGrid"></div>
+        </div>
+
+        <div id="ticketsTab" class="card stack" style="display:none;">
+          <strong>Ticketlari Kapat / Ac ve Bos Ticket Atanlara Mute Ver</strong>
+          <div id="ticketRows" class="stack"></div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+            <strong>Mute Listesi</strong>
+            <div id="muteListBox" class="stack" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div id="annTab" class="card stack" style="display:none;">
+          <strong>Duyuru Yayinla (Kritik Secilirse Giriste Ekranda Cikar)</strong>
+          <form class="stack" id="admAnnForm">
+            <input type="text" id="admAnnTitle" required placeholder="Duyuru basligi" />
+            <textarea id="admAnnBody" rows="2" required placeholder="Duyuru icerigi..."></textarea>
+            <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;">
+              <input type="checkbox" id="admAnnCrit" style="width:auto;" />
+              <span>Kritik Duyuru</span>
+            </label>
+            <button type="submit" class="btn btn-red">Yayinla</button>
+          </form>
+        </div>
+      `;
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ["usersTab", "appsTab", "sitesTab", "ticketsTab", "annTab"].forEach((id) => {
+            const el = document.getElementById(id);
+            el.style.display = id === btn.dataset.tab ? (id === "usersTab" ? "grid" : "flex") : "none";
+          });
+          document.querySelectorAll("[data-tab]").forEach((b) => b.className = b === btn ? "btn btn-blue" : "btn btn-sec");
+        });
+      });
+
+      document.getElementById("grantForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const target = state.users.find((x) => x.username === document.getElementById("gUser").value);
+        if (!target) return;
+        target.balance = Number(target.balance || 0) + Number(document.getElementById("gBal").value || 0);
+        if (target.username.toLowerCase() !== "genai") {
+          target.freeUploadsLeft = Number(document.getElementById("gUploads").value ?? 3);
+        }
+        if (document.getElementById("gNitro").checked) target.hasNitro = true;
+        saveState();
+        toast(`${target.username} guncellendi.`);
+      });
+
+      document.getElementById("createTagForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const tVal = document.getElementById("newTagInput").value.trim();
+        if (!tVal) return;
+        if (!state.customTags.includes(tVal)) {
+          state.customTags.unshift(tVal);
+          saveState();
+        }
+        const sel = document.getElementById("rtTagSelect");
+        sel.innerHTML = state.customTags.map((tg) => `<option value="${esc(tg)}">${esc(tg)}</option>`).join("");
+        sel.value = tVal;
+        e.target.reset();
+        toast(`"${tVal}" tagi olusturuldu.`);
+      });
+
+      document.getElementById("roleTagForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const target = state.users.find((x) => x.username === document.getElementById("rtUser").value);
+        const tag = document.getElementById("rtTagSelect").value;
+        if (!target || !tag) return;
+        target.role = document.getElementById("rtRole").value;
+        target.tags = Array.from(new Set([tag, ...(target.tags || [])]));
+        saveState();
+        toast(`${target.username} rol ve tagi guncellendi.`);
+      });
+
+      document.getElementById("addAppForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pub = document.getElementById("appPublisher").value;
+        const file = document.getElementById("appFile")?.files?.[0];
+        if (!file) { toast("Dosya sec."); return; }
+
+        let inlineDataUrl = "";
+        if (file.size <= 1500000) {
+          inlineDataUrl = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ""));
+            r.onerror = () => resolve("");
+            r.readAsDataURL(file);
+          });
+        }
+
+        state.apps.unshift({
+          id: "app_" + Date.now(),
+          title: document.getElementById("appTitle").value.trim(),
+          publisher: pub,
+          lockedUpload: pub === "genai",
+          fileName: file.name,
+          fileSizeMb: (file.size / (1024 * 1024)).toFixed(2),
+          fileDataUrl: inlineDataUrl,
+          desc: document.getElementById("appDesc").value.trim()
+        });
+        saveState();
+        e.target.reset();
+        renderAdminApps();
+        toast("Uygulama eklendi.");
+      });
+
+      function renderAdminApps() {
+        document.getElementById("adminAppList").innerHTML = state.apps.length
+          ? state.apps.map((a) => `
+              <div style="padding:10px;border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div><strong>${esc(a.title)}</strong> (${esc(a.publisher)}) • ${esc(a.fileName)}</div>
+                ${a.lockedUpload ? `<span class="chip">Yukleme Kilitli</span>` : `<span class="chip">Aktif</span>`}
+              </div>
+            `).join("")
+          : `<span style="color:var(--muted);">Henuz uygulama yok.</span>`;
+      }
+
+      function renderSiteControls() {
+        const grid = document.getElementById("siteToggleGrid");
+        grid.innerHTML = pageControls.map((p) => {
+          const isClosed = Boolean(state.closedPages[p.key]);
+          return `
+            <div style="padding:12px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong>${esc(p.label)}</strong>
+                <div style="font-size:0.76rem;color:var(--muted);">${isClosed ? "Kapali" : "Acik"}</div>
+              </div>
+              <button type="button" class="btn ${isClosed ? "btn-blue" : "btn-red"}" data-page-toggle="${esc(p.key)}">${isClosed ? "Ac" : "Kapat"}</button>
+            </div>
+          `;
+        }).join("");
+
+        grid.querySelectorAll("[data-page-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const k = btn.dataset.pageToggle;
+            state.closedPages[k] = !state.closedPages[k];
+            saveState();
+            renderSiteControls();
+            toast(`${k.toUpperCase()} ${state.closedPages[k] ? "kapatildi" : "acildi"}.`);
+          });
+        });
+      }
+
+      document.getElementById("admAnnForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.announcements.unshift({
+          id: "an_" + Date.now(),
+          author: u.username,
+          title: document.getElementById("admAnnTitle").value.trim(),
+          body: document.getElementById("admAnnBody").value.trim(),
+          critical: document.getElementById("admAnnCrit").checked
+        });
+        saveState();
+        e.target.reset();
+        toast("Duyuru yayinlandi.");
+      });
+
+      function renderMutes() {
+        const box = document.getElementById("muteListBox");
+        box.innerHTML = state.mutedUsers.length
+          ? state.mutedUsers.map((m) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:6px;">
+                <span><strong>${esc(m.username)}</strong> • ${esc(m.reason || "Bos ticket")}</span>
+                <button type="button" class="btn btn-sec" data-unmute="${esc(m.username)}">Mute Kaldir</button>
+              </div>
+            `).join("")
+          : `<span style="color:var(--muted);">Mute verilmis kullanici yok.</span>`;
+
+        box.querySelectorAll("[data-unmute]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.mutedUsers = state.mutedUsers.filter((x) => x.username !== btn.dataset.unmute);
+            saveState();
+            renderMutes();
+            toast("Mute kaldirildi.");
+          });
+        });
+      }
+
+      function renderAdminTickets() {
+        const rows = document.getElementById("ticketRows");
+        rows.innerHTML = state.tickets.length
+          ? state.tickets.map((t) => {
+              const closed = (t.status || "ACIK") === "KAPALI";
+              const isEmptyTicket = !String(t.subject || "").trim() || !String(t.body || "").trim() || String(t.body || "").trim().length < 3;
+              return `
+                <div style="padding:12px;border:1px solid var(--border);border-radius:8px;" class="stack">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div>
+                      <strong>${esc(t.subject || "(Bos Konu)")}</strong> (${esc(t.user)}): ${esc(t.body || "(Bos Ticket)")}
+                      ${isEmptyTicket ? `<span class="chip" style="margin-left:6px;">Bos Ticket</span>` : ""}
+                    </div>
+                    <span class="${closed ? "status-closed" : "status-open"}">${closed ? "KAPALI" : "ACIK"}</span>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="tr_${esc(t.id)}" value="${esc(t.reply)}" placeholder="Yanit yaz..." style="flex:1;min-width:200px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);" />
+                    <button type="button" class="btn btn-blue" data-rep="${esc(t.id)}">Yanitla</button>
+                    <button type="button" class="btn ${closed ? "btn-sec" : "btn-red"}" data-toggle-close="${esc(t.id)}">${closed ? "Yeniden Ac" : "Ticketi Kapat"}</button>
+                    ${t.user && t.user !== "Misafir" ? `<button type="button" class="btn btn-red" data-mute-user="${esc(t.user)}">Mute Ver</button>` : ""}
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<span style="color:var(--muted);">Henuz ticket yok.</span>`;
+
+        rows.querySelectorAll("[data-rep]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tk = state.tickets.find((x) => x.id === btn.dataset.rep);
+            if (!tk) return;
+            tk.reply = document.getElementById("tr_" + tk.id).value.trim();
+            saveState();
+            toast("Ticket yaniti kaydedildi.");
+          });
+        });
+
+        rows.querySelectorAll("[data-toggle-close]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tk = state.tickets.find((x) => x.id === btn.dataset.toggleClose);
+            if (!tk) return;
+            tk.status = (tk.status || "ACIK") === "KAPALI" ? "ACIK" : "KAPALI";
+            saveState();
+            renderAdminTickets();
+            toast(tk.status === "KAPALI" ? "Ticket kapatildi." : "Ticket yeniden acildi.");
+          });
+        });
+
+        rows.querySelectorAll("[data-mute-user]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetName = btn.dataset.muteUser;
+            if (!state.mutedUsers.some((x) => x.username.toLowerCase() === targetName.toLowerCase())) {
+              state.mutedUsers.push({ username: targetName, reason: "Bos / hatali ticket" });
+              saveState();
+            }
+            renderMutes();
+            toast(`${targetName} kullanicisina mute verildi.`);
+          });
+        });
+      }
+
+      renderAdminApps();
+      renderSiteControls();
+      renderAdminTickets();
+      renderMutes();
+    }
+  </script>
+</body>
+</html>

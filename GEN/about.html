@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Hakkinda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head"><div><h1>GEN Hakkinda</h1><p>Platform istatistikleri ve genel bilgiler.</p></div></div>
+    <div class="grid-3">
+      <div class="card"><strong>Kayitli Hesap</strong><div style="font-size:1.5rem;font-weight:700;" id="cUsers">0</div></div>
+      <div class="card"><strong>Magaza Oyunu</strong><div style="font-size:1.5rem;font-weight:700;" id="cGames">0</div></div>
+      <div class="card"><strong>GEN Nitro Ozelligi</strong><div style="font-size:1.5rem;font-weight:700;">150</div></div>
+    </div>
+  </main>
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("about");
+    document.getElementById("cUsers").textContent = state.users.length;
+    document.getElementById("cGames").textContent = state.games.length;
+  </script>
+</body>
+</html>

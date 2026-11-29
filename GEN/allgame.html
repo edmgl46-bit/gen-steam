@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — allgame</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div><h1>allgame</h1></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-blue" href="store.html">Oyun Ekle</a>
+        <a class="btn btn-sec" href="cart.html">Sepet</a>
+      </div>
+    </div>
+
+    <div class="cat-grid" id="catGrid">
+      <div class="cat-pill active" data-cat="all">TUMU</div>
+      <div class="cat-pill" data-cat="Fan Game">FAN GAME</div>
+      <div class="cat-pill" data-cat="Aksiyon">AKSIYON</div>
+      <div class="cat-pill" data-cat="Korku">KORKU</div>
+      <div class="cat-pill" data-cat="Hikayeli">HIKAYELI</div>
+      <div class="cat-pill" data-cat="Arcade">ARCADE</div>
+      <div class="cat-pill" data-cat="Simulasyon">SIMULASYON</div>
+      <div class="cat-pill" data-cat="Macera">MACERA</div>
+      <div class="cat-pill" data-cat="Strateji">STRATEJI</div>
+      <div class="cat-pill" data-cat="RPG">RPG</div>
+      <div class="cat-pill" data-cat="Yaris">YARIS</div>
+      <div class="cat-pill" data-cat="Cok Oyunculu">COK OYUNCULU</div>
+    </div>
+
+    <div id="allGameList"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("allgame");
+    if (enforcePageAccess("allgame", {})) {
+      state.allgame = Array.isArray(state.allgame) ? state.allgame : [];
+      let selectedCat = "all";
+
+      document.querySelectorAll(".cat-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          selectedCat = pill.dataset.cat;
+          document.querySelectorAll(".cat-pill").forEach((p) => p.classList.toggle("active", p === pill));
+          renderList();
+        });
+      });
+
+      function renderList() {
+        const box = document.getElementById("allGameList");
+        const list = state.allgame.filter((g) => selectedCat === "all" || g.category === selectedCat);
+        if (!list.length) {
+          box.className = "";
+          box.innerHTML = `<div class="empty">Henuz oyun yok.</div>`;
+          return;
+        }
+        box.className = "grid-3";
+        box.innerHTML = list.map((g) => {
+          const priceVal = Number(g.price || 0);
+          const isFree = priceVal <= 0;
+          return `
+            <article class="card stack">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>${esc(g.title)}</strong>
+                <span class="chip">${esc(g.category)}</span>
+              </div>
+              <div style="font-size:0.86rem;color:var(--muted);">${esc(g.desc)}</div>
+              <div style="font-size:0.78rem;color:var(--muted);">${esc(g.fileName || "oyun.exe")} • ${esc(g.fileSizeMb || "0.00")} MB • ${isFree ? "0 TL (Ucretsiz)" : priceVal + " TL"}</div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-blue btn-full" data-dl="${esc(g.id)}">Indir</button>
+                ${!isFree ? `<button type="button" class="btn btn-sec" data-add="${esc(g.id)}">Sepete Ekle</button>` : ""}
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        box.querySelectorAll("[data-dl]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const g = state.allgame.find((x) => x.id === btn.dataset.dl);
+            if (g) await safeDownloadItem(g);
+          });
+        });
+
+        box.querySelectorAll("[data-add]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const g = state.allgame.find((x) => x.id === btn.dataset.add);
+            if (!g) return;
+            const u = requireAuth("Ucretli oyun almak");
+            if (!u) return;
+            state.cart.push({ id: "c_" + Date.now(), title: g.title, price: Number(g.price || 0), kind: "game" });
+            saveState();
+            toast("Sepete eklendi.");
+            window.location.href = "cart.html";
+          });
+        });
+      }
+
+      renderList();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Destek</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:800px;">
+    <div class="head"><div><h1>GEN Destek</h1><p>Destek talebi (ticket) ac, yetkili yanitlarini ve ticket durumunu gor.</p></div></div>
+    <form class="card stack" id="supForm" style="margin-bottom:18px;">
+      <input type="text" id="sSubj" placeholder="Konu" />
+      <textarea id="sMsg" rows="2" placeholder="Mesajin..."></textarea>
+      <button type="submit" class="btn btn-blue">Ticket Ac</button>
+    </form>
+    <div class="stack" id="supList"></div>
+  </main>
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("support");
+    if (enforcePageAccess("support", {})) {
+      document.getElementById("supForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = getUser();
+        if (!u) {
+          toast("Destek acmak icin once giris yap veya kaydol.");
+          window.location.href = "login.html";
+          return;
+        }
+        if (isUserMuted(u.username)) {
+          toast("Mute cezan oldugu icin ticket acamazsin.");
+          return;
+        }
+        const subj = document.getElementById("sSubj").value.trim();
+        const body = document.getElementById("sMsg").value.trim();
+        state.tickets.unshift({
+          id: "tk_" + Date.now(),
+          user: u.username,
+          subject: subj,
+          body,
+          isEmpty: !subj || !body,
+          status: "ACIK",
+          reply: ""
+        });
+        saveState();
+        e.target.reset();
+        renderTickets();
+        toast("Ticket acildi.");
+      });
+
+      function renderTickets() {
+        document.getElementById("supList").innerHTML = state.tickets.length
+          ? state.tickets.map((t) => {
+              const closed = (t.status || "ACIK") === "KAPALI";
+              return `
+                <div class="card stack">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <div><strong>${esc(t.subject || "(Bos Konu)")}</strong> <span style="font-size:0.8rem;color:var(--muted);">(${esc(t.user)})</span></div>
+                    <span class="${closed ? "status-closed" : "status-open"}">${closed ? "KAPALI" : "ACIK"}</span>
+                  </div>
+                  <div>${esc(t.body || "(Bos Ticket)")}</div>
+                  <div style="padding:8px 10px;background:var(--surface-2);border-radius:6px;font-size:0.84rem;">
+                    <strong>Yetkili Yaniti:</strong> ${t.reply ? esc(t.reply) : "Henuz yanitlanmadi."}
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="empty">Henuz ticket yok.</div>`;
+      }
+      renderTickets();
+    }
+  </script>
+</body>
+</html>

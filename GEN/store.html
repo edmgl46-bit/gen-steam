@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Magaza</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div><h1>Magaza</h1></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-blue" id="toggleAddBtn">Oyun Ekle</button>
+        <a class="btn btn-sec" href="allgame.html">allgame</a>
+        <a class="btn btn-sec" href="cart.html">Sepet</a>
+      </div>
+    </div>
+
+    <form class="card stack" id="addGameForm" style="display:none;margin-bottom:20px;">
+      <strong>Oyun Ekle (Max 3 Oyun • Max 100 GB)</strong>
+      <div class="row-2">
+        <label><span>Oyun Adi</span><input type="text" id="gTitle" required /></label>
+        <label>
+          <span>Kategori</span>
+          <select id="gCat">
+            <option value="Fan Game">Fan Game</option>
+            <option value="Aksiyon">Aksiyon</option>
+            <option value="Korku">Korku</option>
+            <option value="Hikayeli">Hikayeli</option>
+            <option value="Arcade">Arcade</option>
+            <option value="Simulasyon">Simulasyon</option>
+            <option value="Macera">Macera</option>
+            <option value="Strateji">Strateji</option>
+            <option value="RPG">RPG</option>
+            <option value="Yaris">Yaris</option>
+            <option value="Cok Oyunculu">Cok Oyunculu</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        <span>Oyun Dosyasi (Max 100 GB)</span>
+        <input type="file" id="gFile" required />
+      </label>
+      <label><span>Aciklama</span><input type="text" id="gDesc" required /></label>
+      <button type="submit" class="btn btn-blue" id="submitGameBtn">Kaydet ve allgame'e Git</button>
+    </form>
+
+    <div class="empty">Oyunlar <strong>allgame</strong> sayfasinda listelenir.</div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    const MAX_GAMES_PER_USER = 3;
+    const MAX_GAME_BYTES = 100 * 1024 * 1024 * 1024;
+
+    mountHeader("store");
+    if (enforcePageAccess("store", {})) {
+      state.allgame = Array.isArray(state.allgame) ? state.allgame : [];
+      const formEl = document.getElementById("addGameForm");
+      const titleEl = document.getElementById("gTitle");
+      const catEl = document.getElementById("gCat");
+      const fileEl = document.getElementById("gFile");
+      const descEl = document.getElementById("gDesc");
+      const toggleBtn = document.getElementById("toggleAddBtn");
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          const u = getUser();
+          if (!u) {
+            toast("Oyun eklemek icin once giris yap veya kaydol.");
+            window.location.href = "login.html";
+            return;
+          }
+          const currentCount = Number(u.uploadedCount || 0);
+          if (currentCount >= MAX_GAMES_PER_USER) {
+            toast("En fazla 3 oyun ekleyebilirsin (3/3).");
+            return;
+          }
+          formEl.style.display = formEl.style.display === "none" ? "flex" : "none";
+        });
+      }
+
+      if (formEl) {
+        formEl.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const u = getUser();
+          if (!u) {
+            toast("Oyun eklemek icin once giris yap veya kaydol.");
+            window.location.href = "login.html";
+            return;
+          }
+
+          const currentCount = Number(u.uploadedCount || 0);
+          if (currentCount >= MAX_GAMES_PER_USER) {
+            toast("En fazla 3 oyun ekleyebilirsin (3/3).");
+            return;
+          }
+
+          const title = titleEl.value.trim();
+          const category = catEl.value;
+          const desc = descEl.value.trim();
+          const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+
+          if (!title || !desc || !file) {
+            toast("Oyun adi, dosya ve aciklama gerekli.");
+            return;
+          }
+
+          if (Number(file.size || 0) > MAX_GAME_BYTES) {
+            toast("Oyun dosyasi 100 GB sinirini asamaz.");
+            return;
+          }
+
+          const gameId = "g_" + Date.now();
+          await registerUploadedFile(gameId, file);
+
+          u.uploadedCount = currentCount + 1;
+          if (typeof ensureMilestoneTags === "function") {
+            ensureMilestoneTags(u);
+          }
+
+          const sizeGb = file.size / (1024 * 1024 * 1024);
+          const sizeLabel = sizeGb >= 1
+            ? `${sizeGb.toFixed(2)} GB`
+            : `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+
+          const newGame = {
+            id: gameId,
+            title,
+            category,
+            price: 0,
+            owner: u.username,
+            fileName: file.name,
+            fileSizeMb: sizeLabel,
+            fileDataUrl: "",
+            desc
+          };
+
+          state.allgame.unshift(newGame);
+          saveState();
+
+          window.location.href = "allgame.html";
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Arkadas, Sesli Sohbet ve Mesajlasma</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head"><div><h1>Arkadas Ekleme, Sesli Sohbet ve Mesajlasma</h1><p>Arkadas listesi, sesli sohbet odasi ve mesajlasma.</p></div></div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <form class="card stack" id="addFriendForm">
+        <strong>Arkadas Ekle</strong>
+        <input type="text" id="frName" required placeholder="Kullanici adi" />
+        <button type="submit" class="btn btn-blue">Arkadas Ekle</button>
+        <div id="frList" style="font-size:0.85rem;color:var(--muted);"></div>
+      </form>
+
+      <div class="card stack">
+        <strong>Sesli Sohbet Odasi</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-blue" id="vJoinBtn">Sesli Sohbete Katil</button>
+          <button type="button" class="btn btn-sec" id="vLeaveBtn">Ayril</button>
+        </div>
+        <div id="vStatus" style="font-size:0.85rem;">Durum: Bagli degil</div>
+      </div>
+    </div>
+
+    <form class="card stack" id="chatForm" style="margin-bottom:16px;">
+      <strong>Mesaj Gonder</strong>
+      <input type="text" id="cMsg" required placeholder="Mesajini yaz..." />
+      <button type="submit" class="btn btn-blue">Gonder</button>
+    </form>
+
+    <div class="card stack" id="chatBox"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("social");
+    let streamRef = null;
+
+    function renderFriends() {
+      const u = getUser();
+      const arr = u?.friends || [];
+      document.getElementById("frList").textContent = arr.length ? "Arkadaslar: " + arr.join(", ") : "Henuz arkadas yok.";
+    }
+
+    document.getElementById("addFriendForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = requireAuth("Arkadas eklemek");
+      if (!u) return;
+      const name = document.getElementById("frName").value.trim();
+      u.friends = Array.from(new Set([...(u.friends || []), name]));
+      saveState();
+      e.target.reset();
+      renderFriends();
+      toast(`${name} arkadaslara eklendi.`);
+    });
+
+    document.getElementById("vJoinBtn").addEventListener("click", async () => {
+      try {
+        if (navigator.mediaDevices?.getUserMedia) {
+          streamRef = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+        document.getElementById("vStatus").textContent = "Durum: Sesli sohbette aktif";
+        toast("Sesli sohbete katildin.");
+      } catch (err) {
+        document.getElementById("vStatus").textContent = "Durum: Sesli oda aktif";
+      }
+    });
+
+    document.getElementById("vLeaveBtn").addEventListener("click", () => {
+      if (streamRef) {
+        streamRef.getTracks().forEach((t) => t.stop());
+        streamRef = null;
+      }
+      document.getElementById("vStatus").textContent = "Durum: Bagli degil";
+      toast("Sesli sohbetten ayrildin.");
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = requireAuth("Mesaj gondermek");
+      if (!u) return;
+      state.messages.unshift({ sender: u.username, text: document.getElementById("cMsg").value.trim(), at: new Date().toLocaleTimeString("tr-TR") });
+      saveState();
+      e.target.reset();
+      renderChat();
+    });
+
+    function renderChat() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = state.messages.length
+        ? state.messages.map((m) => `<div style="padding:8px;border-bottom:1px solid var(--border);"><strong>${esc(m.sender)}</strong> <span style="font-size:0.78rem;color:var(--muted);">${esc(m.at)}</span><div>${esc(m.text)}</div></div>`).join("")
+        : `<span style="color:var(--muted);">Henuz mesaj yok.</span>`;
+    }
+
+    renderFriends();
+    renderChat();
+  </script>
+</body>
+</html>

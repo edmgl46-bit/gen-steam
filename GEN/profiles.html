@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Profil &amp; Ayarlar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div>
+        <h1>Ayarlar &amp; Profil</h1>
+        <p>Hesap ayarlari, sifre degistirme, profil ozellestirme ve widget pano gorunumu.</p>
+      </div>
+      <a class="btn btn-sec" href="allprofil.html">AllProfil</a>
+    </div>
+
+    <div id="settingsArea"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("profiles");
+    if (enforcePageAccess("profiles", { requiresAuth: true })) {
+      const me = getUser();
+      const area = document.getElementById("settingsArea");
+      ensureMilestoneTags(me);
+      me.bio = me.bio ?? "";
+      me.note = me.note ?? "";
+      me.favGame = me.favGame ?? "";
+      me.likedGames = me.likedGames ?? "";
+      me.joinedAt = me.joinedAt || "29 Kas 2026";
+      me.plateText = me.plateText ?? "";
+      me.frameStyle = me.frameStyle || "none";
+      me.statusText = me.statusText || "Çevrimiçi";
+
+      area.innerHTML = `
+        <div class="settings-shell">
+          <aside class="settings-side">
+            <div style="font-size:0.75rem;color:var(--muted);padding:4px 8px;">KULLANICI AYARLARI</div>
+            <button type="button" class="settings-nav-btn active" id="tabProfilesBtn">Profiller</button>
+            <button type="button" class="settings-nav-btn" id="tabAccountBtn">Hesap &amp; Sifre</button>
+          </aside>
+
+          <section id="panelProfiles">
+            <div class="profile-studio">
+              <div class="studio-controls">
+                <strong>Profil Ozellestir</strong>
+                <label><span>Durum</span>
+                  <select id="sStatus">
+                    <option value="Çevrimiçi" ${me.statusText === "Çevrimiçi" ? "selected" : ""}>Çevrimiçi</option>
+                    <option value="Çevrim Dışı" ${me.statusText === "Çevrim Dışı" ? "selected" : ""}>Çevrim Dışı</option>
+                  </select>
+                </label>
+                <label><span>Plaka</span><input type="text" id="sPlate" value="${esc(me.plateText)}" placeholder="" /></label>
+                <label><span>Avatar Fotosu</span><input type="file" id="sAvatarFile" accept="image/*" /></label>
+                <label><span>Afis / Banner Fotosu</span><input type="file" id="sBannerFile" accept="image/*" /></label>
+                <label><span>Afis Rengi</span><input type="color" id="sBannerColor" value="#5865f2" style="height:36px;padding:2px;" /></label>
+                <label>
+                  <span>Profil Efekti ve Cerceve</span>
+                  <select id="sFrame">
+                    <option value="none" ${me.frameStyle === "none" ? "selected" : ""}>Standart</option>
+                    <option value="anim-card" ${me.frameStyle === "anim-card" ? "selected" : ""}>Animasyonlu Isik Cercevesi</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Gorunen Ad Stili (NİTRO)</span>
+                  <select id="sNameStyle">
+                    <option value="name-fx-none" ${me.nameStyle === "name-fx-none" ? "selected" : ""}>Normal</option>
+                    <option value="name-fx-crimson" ${me.nameStyle === "name-fx-crimson" ? "selected" : ""}>Alev Akisi</option>
+                    <option value="name-fx-cyan" ${me.nameStyle === "name-fx-cyan" ? "selected" : ""}>Neon Dalga</option>
+                    <option value="name-fx-gold" ${me.nameStyle === "name-fx-gold" ? "selected" : ""}>Altin Parilti</option>
+                  </select>
+                </label>
+                <label><span>Biyografi</span><textarea id="sBio" rows="2">${esc(me.bio)}</textarea></label>
+                <label><span>Not (sadece sana gorunur)</span><input type="text" id="sNote" value="${esc(me.note)}" /></label>
+                <button type="button" class="btn btn-blue btn-full" id="saveProfileBtn">Degisiklikleri Kaydet</button>
+              </div>
+
+              <div class="dc-mock-card ${esc(me.frameStyle || "")}">
+                <div class="dc-mock-banner anim-banner" id="liveBanner" style="${me.bannerData ? `background-image:url('${me.bannerData}');` : `background:${esc(me.nitroStyle || "linear-gradient(120deg, #5865f2, #e11d2e)")};`}"></div>
+                <div class="dc-mock-body">
+                  <div class="dc-mock-top">
+                    <div class="dc-mock-avatar">
+                      ${me.avatarData ? `<img src="${me.avatarData}" alt="avatar" />` : esc(me.username.slice(0, 2).toUpperCase())}
+                    </div>
+                    <div class="dc-bubble">${esc(me.statusText)}</div>
+                  </div>
+
+                  <div style="margin-top:10px;">
+                    <strong style="font-size:1.2rem;" class="${esc(me.nameStyle || "name-fx-none")}">${esc(me.username)}</strong>
+                    <span class="chip-red" style="margin-left:6px;">${esc(me.role)}</span>
+                    ${me.hasNitro ? `<span class="chip-red" style="background:var(--accent);margin-left:4px;">NİTRO</span>` : ""}
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">
+                    ${me.plateText ? `Plaka: <strong>${esc(me.plateText)}</strong> • ` : ""}Taglar: ${(me.tags || []).join(", ")}
+                  </div>
+
+                  <div style="display:flex;gap:8px;margin-top:10px;">
+                    <a class="btn btn-sec" style="flex:1;" href="social.html">Mesaj</a>
+                    <a class="btn btn-sec" href="nitro.html">NİTRO</a>
+                  </div>
+
+                  <div class="dc-inner-box">
+                    <div style="font-size:0.72rem;color:var(--muted);font-weight:700;">BİYOGRAFİ</div>
+                    <div style="margin-top:3px;">${esc(me.bio)}</div>
+
+                    <div style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-top:10px;">ŞU TARİHTEN BERİ ÜYE</div>
+                    <div style="margin-top:2px;">${esc(me.joinedAt)}</div>
+
+                    <div style="font-size:0.72rem;color:var(--muted);font-weight:700;margin-top:10px;">NOT (SADECE SANA GÖRÜNÜR)</div>
+                    <div style="margin-top:2px;">${esc(me.note)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="widget-col">
+                <div style="display:flex;gap:12px;font-size:0.82rem;font-weight:700;border-bottom:1px solid var(--border);padding-bottom:8px;">
+                  <span>Pano</span>
+                  <span style="color:var(--muted);">Etkinlik</span>
+                  <span style="color:var(--muted);">Istek Listesi</span>
+                </div>
+
+                <div class="widget-box">
+                  <strong>Sevdigim Oyunlar</strong>
+                  <div style="color:var(--muted);margin-top:4px;">${esc(me.likedGames)}</div>
+                </div>
+
+                <div class="widget-box">
+                  <strong>Favori Oyun</strong>
+                  <div style="color:var(--muted);margin-top:4px;">${esc(me.favGame)}</div>
+                  <input type="text" id="sFavGame" value="${esc(me.favGame)}" placeholder="" style="margin-top:8px;width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font-size:0.78rem;" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="panelAccount" class="card stack" style="display:none;">
+            <strong>Hesap &amp; Sifre Ayarlari</strong>
+            <form class="stack" id="accountSettingsForm">
+              <label><span>E-posta</span><input type="email" id="accEmail" value="${esc(me.email || "")}" required /></label>
+              <label><span>Mevcut Sifre</span><input type="password" id="accOldPass" required /></label>
+              <label><span>Yeni Sifre</span><input type="password" id="accNewPass" required minlength="4" /></label>
+              <button type="submit" class="btn btn-blue">Sifre ve Hesap Bilgilerini Kaydet</button>
+            </form>
+          </section>
+        </div>
+      `;
+
+      document.getElementById("tabProfilesBtn").addEventListener("click", () => {
+        document.getElementById("panelProfiles").style.display = "block";
+        document.getElementById("panelAccount").style.display = "none";
+        document.getElementById("tabProfilesBtn").classList.add("active");
+        document.getElementById("tabAccountBtn").classList.remove("active");
+      });
+
+      document.getElementById("tabAccountBtn").addEventListener("click", () => {
+        document.getElementById("panelProfiles").style.display = "none";
+        document.getElementById("panelAccount").style.display = "flex";
+        document.getElementById("tabAccountBtn").classList.add("active");
+        document.getElementById("tabProfilesBtn").classList.remove("active");
+      });
+
+      document.getElementById("accountSettingsForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const oldP = document.getElementById("accOldPass").value;
+        const newP = document.getElementById("accNewPass").value;
+        const newMail = document.getElementById("accEmail").value.trim();
+        if (oldP !== me.password) {
+          toast("Mevcut sifre hatali.");
+          return;
+        }
+        me.email = newMail;
+        me.password = newP;
+        saveState();
+        e.target.reset();
+        toast("Sifre ve hesap ayarlari guncellendi.");
+      });
+
+      function readImg(el) {
+        return new Promise((resolve) => {
+          const f = el?.files?.[0];
+          if (!f) return resolve(null);
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(f);
+        });
+      }
+
+      document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+        me.statusText = document.getElementById("sStatus").value;
+        me.plateText = document.getElementById("sPlate").value.trim();
+        me.frameStyle = document.getElementById("sFrame").value;
+        me.nameStyle = document.getElementById("sNameStyle").value;
+        me.bio = document.getElementById("sBio").value.trim();
+        me.note = document.getElementById("sNote").value.trim();
+        me.favGame = document.getElementById("sFavGame").value.trim();
+        const col = document.getElementById("sBannerColor").value;
+        me.nitroStyle = `linear-gradient(120deg, ${col}, #3b82f6)`;
+
+        const av = await readImg(document.getElementById("sAvatarFile"));
+        const bn = await readImg(document.getElementById("sBannerFile"));
+        if (av) me.avatarData = av;
+        if (bn) me.bannerData = bn;
+
+        saveState();
+        toast("Profil ayarlari kaydedildi.");
+        setTimeout(() => window.location.reload(), 250);
+      });
+    }
+  </script>
+</body>
+</html>

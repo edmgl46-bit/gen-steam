@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Kayit Ol</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:460px;">
+    <div class="head"><div><h1>Kayit Ol</h1><p>Alisveris ve topluluk ozellikleri icin hesap olustur.</p></div></div>
+    <form class="card stack" id="regForm">
+      <label><span>Kullanici Adi</span><input type="text" id="rUser" required minlength="2" /></label>
+      <label><span>E-posta (Gmail)</span><input type="email" id="rEmail" required /></label>
+      <label><span>Sifre</span><input type="password" id="rPass" required minlength="4" /></label>
+      <button type="submit" class="btn btn-blue btn-full">Hesap Olustur</button>
+    </form>
+  </main>
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("register");
+    document.getElementById("regForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("rUser").value.trim();
+      const email = document.getElementById("rEmail").value.trim();
+      const password = document.getElementById("rPass").value;
+      if (state.users.some((x) => x.username.toLowerCase() === username.toLowerCase())) {
+        toast("Bu kullanici adi zaten var.");
+        return;
+      }
+      state.users.push({
+        username, email, password,
+        role: "UYE", tags: ["Uye"],
+        hasNitro: false, nitroTemplate: "",
+        balance: 0, friends: [], ownedGames: []
+      });
+      state.activeUser = username;
+      saveState();
+      toast("Hesap olusturuldu.");
+      animatedGo("store.html");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Uygulamalar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div><h1>Uygulamalar</h1></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sec" href="admin.html">Admin Paneli</a>
+      </div>
+    </div>
+    <div id="appsContainer"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("apps");
+    if (guardClosedPage("apps")) {
+      const box = document.getElementById("appsContainer");
+      const list = Array.isArray(state.apps) ? state.apps : [];
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">Henuz uygulama eklenmedi.</div>`;
+      } else {
+        box.className = "grid-3";
+        box.innerHTML = list.map((a) => `
+          <article class="card stack">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>${esc(a.title)}</strong>
+              <span class="chip">${esc(a.publisher || "Admin")}</span>
+            </div>
+            <div style="font-size:0.85rem;color:var(--muted);">${esc(a.desc || "")}</div>
+            <div style="font-size:0.78rem;color:var(--muted);">${esc(a.fileName || "app.exe")} • ${esc(a.fileSizeMb || "0.00")} MB</div>
+            <button type="button" class="btn btn-blue btn-full" data-dl-app="${esc(a.id)}">Uygulamayi Indir</button>
+          </article>
+        `).join("");
+
+        box.querySelectorAll("[data-dl-app]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const app = list.find((x) => x.id === btn.dataset.dlApp);
+            if (!app) return;
+            if (app.fileDataUrl) {
+              const link = document.createElement("a");
+              link.href = app.fileDataUrl;
+              link.download = app.fileName || (app.title + ".exe");
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              return;
+            }
+            toast(app.fileName || app.title);
+          });
+        });
+      }
+    }
+  </script>
+</body>
+</html>

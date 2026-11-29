@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — allsohbet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:860px;">
+    <div class="head">
+      <div><h1>allsohbet</h1><p>Herkese acik sohbet alani.</p></div>
+    </div>
+
+    <form class="card stack" id="pubChatForm" style="margin-bottom:18px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="pubMsgInput" required placeholder="Sohbete mesaj yaz..." style="flex:1;min-width:220px;" />
+        <button type="submit" class="btn btn-blue">Gonder</button>
+      </div>
+    </form>
+
+    <div class="card stack" id="pubChatList"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("allsohbet");
+    if (guardClosedPage("allsohbet")) {
+      state.publicChat = Array.isArray(state.publicChat) ? state.publicChat : [];
+
+      document.getElementById("pubChatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = getUser();
+        const sender = u ? u.username : "Ziyaretci";
+        if (isUserMuted(sender)) {
+          toast("Mute cezan oldugu icin mesaj gonderemezsin.");
+          return;
+        }
+        const text = document.getElementById("pubMsgInput").value.trim();
+        if (!text) return;
+        state.publicChat.unshift({
+          id: "pc_" + Date.now(),
+          sender,
+          role: u ? u.role : "UYE",
+          text,
+          at: new Date().toLocaleTimeString("tr-TR")
+        });
+        saveState();
+        e.target.reset();
+        renderPubChat();
+      });
+
+      function renderPubChat() {
+        const box = document.getElementById("pubChatList");
+        box.innerHTML = state.publicChat.length
+          ? state.publicChat.map((m) => `
+              <div style="padding:10px;border-bottom:1px solid var(--border);">
+                <strong>${esc(m.sender)}</strong>
+                <span class="chip" style="margin-left:4px;">${esc(m.role || "UYE")}</span>
+                <span style="color:var(--muted);font-size:0.76rem;margin-left:6px;">${esc(m.at)}</span>
+                <div style="margin-top:4px;">${esc(m.text)}</div>
+              </div>
+            `).join("")
+          : `<div style="color:var(--muted);">Henuz sohbet mesaji yok.</div>`;
+      }
+
+      renderPubChat();
+    }
+  </script>
+</body>
+</html>

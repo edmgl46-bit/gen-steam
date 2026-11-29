@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — AllProfil</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div><h1>ALLPROFIL</h1><p>Kaydolan tum hesaplar ve genai. Profiline gitmek icin karta tikla.</p></div>
+      <a class="btn btn-sec" href="profiles.html">Profil &amp; Ayarlar</a>
+    </div>
+    <div class="grid-3" id="allProfilesGrid"></div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("allprofil");
+    if (enforcePageAccess("allprofil", {})) {
+      const users = Array.isArray(state.users) ? state.users : [];
+      const grid = document.getElementById("allProfilesGrid");
+      grid.innerHTML = users.map((usr) => `
+        <a href="profil.html?u=${encodeURIComponent(usr.username)}" style="text-decoration:none;color:inherit;display:block;">
+          <article class="card stack" style="cursor:pointer;height:100%;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong class="${esc(usr.nameStyle || "name-fx-none")}">${esc(usr.username)}</strong>
+              <span class="chip-red">${esc(usr.role || "UYE")}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--muted);">
+              Durum: <strong>${esc(usr.statusText || "Çevrim Dışı")}</strong>
+              ${usr.plateText ? ` • Plaka: <strong>${esc(usr.plateText)}</strong>` : ""}
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);">
+              Taglar: ${(usr.tags || []).join(", ") || "-"}
+            </div>
+            <div style="font-size:0.84rem;">${esc(usr.bio || "")}</div>
+          </article>
+        </a>
+      `).join("");
+    }
+  </script>
+</body>
+</html>

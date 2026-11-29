@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Hesap Detaylari</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:760px;">
+    <div class="page-head"><div><h1>Hesap Detaylari ve Ayarlari</h1><p>Profil, taglar ve paket bilgilerin.</p></div></div>
+    <div id="accBox"></div>
+  </main>
+  <script src="shared.js"></script>
+  <script>
+    mountShell("account");
+    const u = currentUser();
+    const box = document.getElementById("accBox");
+    if (!u) {
+      box.innerHTML = `<div class="empty-box">Once <a href="login.html" style="color:var(--red);font-weight:700;">giris yap</a>.</div>`;
+    } else {
+      box.innerHTML = `
+        <form class="card form-stack" id="accForm">
+          <div><strong>Kullanici:</strong> ${esc(u.username)} • <strong>Rol:</strong> ${esc(u.role)}</div>
+          <div><strong>Taglar:</strong> ${(u.tags || []).map((t) => `<span class="pill-red" style="margin-right:4px;">${esc(t)}</span>`).join("")}</div>
+          <label><span>E-posta</span><input type="email" id="aEmail" value="${esc(u.email)}" required /></label>
+          <label><span>Yeni Sifre</span><input type="password" id="aPass" placeholder="Degistirmek istemiyorsan bos birak" /></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;">
+            <input type="checkbox" id="a2fa" ${u.twoFactor ? "checked" : ""} style="width:auto;" />
+            <span>2 Asamali Dogrulama Aktif</span>
+          </label>
+          <button type="submit" class="btn btn-red">Kaydet</button>
+        </form>
+      `;
+      document.getElementById("accForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        u.email = document.getElementById("aEmail").value.trim();
+        const np = document.getElementById("aPass").value;
+        if (np) u.password = np;
+        u.twoFactor = document.getElementById("a2fa").checked;
+        saveDB();
+        toast("Hesap ayarlari kaydedildi.");
+      });
+    }
+  </script>
+</body>
+</html>

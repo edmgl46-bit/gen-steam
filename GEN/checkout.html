@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — Odeme</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap" style="max-width:560px;">
+    <div class="head">
+      <div><h1>Odeme</h1><p>25 TL (10 Oyun), 150 TL (Sinirsiz) veya sepet odemesi.</p></div>
+      <a class="btn btn-sec" href="cart.html">Sepet</a>
+    </div>
+
+    <form class="card stack" id="payForm">
+      <label>
+        <span>Paket / Secim</span>
+        <select id="payChoice">
+          <option value="25tl">25 TL - 10 Oyun Paketi</option>
+          <option value="150tl">150 TL - Sinirsiz Oyun Paketi</option>
+          <option value="cart">Sepetteki Urunler</option>
+        </select>
+      </label>
+      <label><span>Kart Uzerindeki Isim</span><input type="text" required /></label>
+      <label><span>Kart Numarasi</span><input type="text" required placeholder="0000 0000 0000 0000" /></label>
+      <div class="row-2">
+        <label><span>SKT</span><input type="text" required placeholder="12/29" /></label>
+        <label><span>CVC</span><input type="password" required placeholder="123" /></label>
+      </div>
+      <button type="submit" class="btn btn-blue btn-full">Ode</button>
+    </form>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("checkout");
+    document.getElementById("payForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = requireAuth("Odeme yapmak");
+      if (!u) return;
+      const choice = document.getElementById("payChoice").value;
+      if (choice === "150tl") u.hasNitro = true;
+      if (choice === "cart") {
+        if (state.cart.some((x) => x.kind === "nitro")) u.hasNitro = true;
+        state.cart = [];
+      }
+      saveState();
+      toast("Odeme basarili!");
+      animatedGo("profiles.html");
+    });
+  </script>
+</body>
+</html>

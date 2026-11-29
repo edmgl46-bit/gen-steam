@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEN — NİTRO Ozellikleri</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="gen.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div>
+        <h1>NİTRO Ozellikleri</h1>
+        <p>Bedava NİTRO alimi kapali.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sec" href="profiles.html">Profilimden Ayarla</a>
+      </div>
+    </div>
+
+    <div id="nitroContent">
+      <div class="empty" style="margin-bottom:16px;">Bedava NİTRO su an kapali.</div>
+      <div class="card">
+        <strong>NİTRO Ozellikleri</strong>
+        <div id="featBox" class="grid-3" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="gen.js"></script>
+  <script>
+    mountHeader("nitro");
+    if (!enforcePageAccess("nitro", {})) {
+      document.getElementById("nitroContent")?.remove();
+    } else {
+      document.getElementById("featBox").innerHTML = NITRO_150_FEATURES
+        .map((f) => `
+          <div style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);">
+            <div style="font-weight:700;font-size:0.84rem;">${esc(f.title)} • <span style="color:var(--muted);">${esc(f.category)}</span></div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">${esc(f.description)}</div>
+          </div>
+        `)
+        .join("");
+    }
+  </script>
+</body>
+</html>
